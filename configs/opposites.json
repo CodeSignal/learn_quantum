@@ -1,0 +1,18 @@
+{
+  "id": "opposites",
+  "version": 1,
+  "qubits": 2,
+  "starter": [],
+  "gates": [
+    "H",
+    "X",
+    "CX"
+  ],
+  "features": {
+    "prediction": false,
+    "liveResults": true,
+    "inspectSteps": false,
+    "amplitudes": false,
+    "sampling": false
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "bell-bases",
+  "version": 1,
+  "qubits": 2,
+  "gates": ["H", "CX", "Z"],
+  "starter": [],
+  "features": {},
+  "comparison": {
+    "circuits": [
+      {
+        "id": "bell-plus",
+        "label": "Bell+",
+        "gates": [{"op":"H","target":0},{"op":"CX","control":0,"target":1}]
+      },
+      {
+        "id": "bell-minus",
+        "label": "Bell−",
+        "gates": [{"op":"H","target":0},{"op":"CX","control":0,"target":1},{"op":"Z","target":0}]
+      }
+    ]
+  }
+}
