@@ -8,21 +8,10 @@
     "CX"
   ],
   "features": {
-    "prediction": true,
+    "prediction": false,
     "liveResults": true,
     "inspectSteps": true,
     "amplitudes": true,
     "sampling": true
-  },
-  "choices": [
-    "00 and 01",
-    "00 and 11",
-    "01 and 10"
-  ],
-  "predictionAfter": [
-    {
-      "op": "H",
-      "target": 0
-    }
-  ]
+  }
 }

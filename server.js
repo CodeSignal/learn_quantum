@@ -61,8 +61,21 @@ function restore() {
   for (const key of Object.keys(state)) state[key] = saved[key] ?? state[key];
   return state;
 }
+function predictionAvailable(p, s) {
+  return !!p.features.prediction && (p.predictionAfter || []).every((gate, i) => {
+    const actual = s.gates[i];
+    return actual && actual.op === gate.op && actual.target === gate.target && actual.control === gate.control;
+  });
+}
+function clearInvalidPrediction(s) {
+  if (!practice.comparison && (!predictionAvailable(practice,s) || !practice.choices.includes(s.prediction))) {
+    s.prediction = '';
+  }
+}
 let session = restore();
+clearInvalidPrediction(session);
 function persist(next) {
+  clearInvalidPrediction(next);
   fs.writeFileSync(savePath + '.tmp', JSON.stringify(next));
   fs.renameSync(savePath + '.tmp', savePath);
   session = next;
@@ -104,7 +117,7 @@ function update(s,p,a) {
       if (!p.features.inspectSteps || !Number.isInteger(a.step) || a.step<0 || a.step>s.gates.length) throw Error('Choose a circuit step.');
       s.step=a.step; break;
     case 'prediction':
-      if (!p.features.prediction || !['',...p.choices].includes(a.value)) throw Error('Choose a listed prediction.');
+      if (!predictionAvailable(p,s) || !['',...p.choices].includes(a.value)) throw Error('Choose a listed prediction.');
       s.prediction=a.value; break;
     case 'sample': {
       if (!p.features.sampling || s.step !== s.gates.length) throw Error('Inspect the final step to sample.');
@@ -125,7 +138,7 @@ function view(p,s) {
   if (p.comparison) return {practice:p, state:s, circuits:preparedCircuits(p,s)};
 
   const {history,redo,...state} = s;
-  return {practice:p, state:{...state,canUndo:!!history.length,canRedo:!!redo.length},
+  return {practice:p, state:{...state,predictionAvailable:predictionAvailable(p,s),canUndo:!!history.length,canRedo:!!redo.length},
     result:p.features.liveResults ? simulate(s.gates.slice(0,s.step)) : null};
 }
 function evidence(p,s) {
@@ -141,7 +154,7 @@ function evidence(p,s) {
   const state = {practiceId:p.id, configVersion:p.version, revision:s.revision,
     initialBasis:'00', qubits:p.qubits, order:'q1 q0', basis:'Z', starterGates:p.starter, gates, labels,
     ...simulate(gates), sample:s.sample};
-  return {schemaVersion:2, state, task:{prediction:s.prediction}};
+  return {schemaVersion:2, state, task:predictionAvailable(p,s) && s.prediction ? {prediction:s.prediction} : {}};
 }
 const types={'.html':'text/html','.css':'text/css','.js':'text/javascript'};
 const server=http.createServer(async(req,res)=>{

@@ -3,7 +3,7 @@ set -eu
 
 # The inherited base-task script lives at the root of the practice workspace.
 workspace=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-runtime="$workspace/.codesignal/quantum-runtime"
+runtime="${QUANTUM_RUNTIME_DIR:-$workspace/.codesignal/quantum-runtime}"
 config=${QUANTUM_CONFIG-.codesignal/quantum.config.json}
 case "$config" in
   /*) ;;

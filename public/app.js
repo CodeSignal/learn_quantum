@@ -41,13 +41,10 @@ function circuit(s) {
   return `<div class="board-scroll"><div class="tracks" style="min-width:${110+cols*52}px">${ticks}${wires}${gates.map(glyph).join('')}</div></div>`;
 }
 function transport(p,s) {
-  const prefix=p.predictionAfter || [];
-  const prediction=p.features.prediction && prefix.every((g,i)=>
-    s.gates[i]?.op===g.op && s.gates[i]?.target===g.target && s.gates[i]?.control===g.control);
   const stepper=p.features.inspectSteps?`<div class="stepper">${button('prev','‹','',s.step===0,'aria-label="Previous step"')}
     <span>Step ${s.step} / ${s.gates.length}</span>${button('next','›','',s.step===s.gates.length,'aria-label="Next step"')}</div>`:'';
   const armed=selected==='CX'?(control===null?'CX · Control wire':`CX · Control q${control} · Target wire`):selected?`${selected} · Target wire`:'';
-  return stepper+(prediction?`<label>Prediction <select id="prediction"><option value="">—</option>${p.choices.map(c=>`<option ${c===s.prediction?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:'')
+  return stepper+(s.predictionAvailable?`<label>Prediction <select id="prediction"><option value="">—</option>${p.choices.map(c=>`<option ${c===s.prediction?'selected':''}>${esc(c)}</option>`).join('')}</select></label>`:'')
     +`<span class="armed" role="status">${armed}</span>`;
 }
 function inspect(p,s,result) {

@@ -4,9 +4,9 @@ Start with Node 22 or newer using `npm start`, then open http://127.0.0.1:3000. 
 
 ## Authoring a practice
 
-Each Learn session loads one config when its server starts. The default `config.json` enables the H and CX palette, step inspection, a prediction field, amplitudes and sampling. An alternate practice configuration is in `configs/opposites.json`. For local testing, start a separate instance with `PORT=3001 QUANTUM_CONFIG=configs/opposites.json npm start`.
+Each Learn session loads one config when its server starts. The default `config.json` enables the H and CX palette, step inspection, amplitudes and sampling. An alternate practice configuration is in `configs/opposites.json`. For local testing, start a separate instance with `PORT=3001 QUANTUM_CONFIG=configs/opposites.json npm start`.
 
-Authors set the practice ID, config version, starting circuit, available gates, and visible tools. An optional `predictionAfter` gate prefix determines when the prediction control appears. Set `features.liveResults` to false to hide the results pane. Cosmo supplies the task and acceptance criteria. The simulator handles two ideal qubits and the H, X, Z and CX gates. Wire q0 is on top. Basis labels read q1 q0.
+Authors set the practice ID, config version, starting circuit, available gates, and visible tools. The pilot presets leave predictions to Cosmo. For other configurations with predictions enabled, `predictionAfter` sets the required gate prefix. Removing the prefix clears the saved answer. Set `features.liveResults` to false to hide the results pane. Cosmo supplies the task and acceptance criteria. The simulator handles two ideal qubits and the H, X, Z and CX gates. Wire q0 is on top. Basis labels read q1 q0.
 
 The server saves each edit before acknowledging it. State is isolated by practice ID and config version within `QUANTUM_SESSION_DIR` (default `.session`). Use a separate session directory per learner and server instance. Existing pilot progress for the configured practice is restored automatically. Increment the config version for incompatible changes to a starter or gate palette.
 
@@ -42,3 +42,9 @@ Editable-circuit JSON uses schema version 2, the practice and configuration iden
 Use `configs/bell-bases.json` as the authored configuration for a comparison workspace. Both circuits start in 00. The two entries under `comparison.circuits` specify stable IDs, display labels and fixed preparation gates. One shared measurement control selects Z or X on both qubits. A fresh session starts in Z and subsequent visits restore the selected basis.
 
 Comparison evidence uses schema version 3. Each circuit reports its authored gates and a separate measurement containing the selected basis, outcome labels in q1 q0 order, exact probabilities and the sums for matching and differing bits. The measurement transform is internal to the calculation. The learner's basis-change count and gate edits are separate from the authored circuits. The preset permits basis changes only. Predictions and completion criteria belong to the host exercise.
+
+## Engine runtime packaging
+
+From a clean Git commit, archive only `package.json quantum.js server.js public` into `release.tar.gz`. Attach the archive to its private commit-specific GitHub release. Run `python3 base-task/render.py COMMIT release.tar.gz SHA256 wrapper.md` using the full commit and GitHub asset digest. The renderer checks each runtime file against Git and emits canonical Base Task Markdown. The read-only base64 file is readable by content authors and learners with workspace access. It contains the runtime code only.
+
+At preview startup, the inherited .codesignal/setup.sh verifies the archive digest, extracts it into a temporary directory, and points the ordinary setup script at it. The practice supplies its author-owned config separately. Local and Learn launches use the same configuration loader, session state, and Submit scripts.

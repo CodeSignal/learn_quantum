@@ -48,17 +48,18 @@ test('native submission reads the current single-practice session without any gr
   t.after(async()=>{await stop();await rm(dir,{recursive:true,force:true});});
   // Carry forward just the configured session from a pilot save with a stale verdict.
   await writeFile(path.join(dir,'session-v1.json'),JSON.stringify({active:'opposites',sessions:{
-    bell:{gates:[h],step:1,revision:2,history:[[]],checked:{pass:true}}
+    bell:{gates:[h],step:1,revision:2,history:[[]],prediction:'00 and 11',checked:{pass:true}}
   }}));
   await start();
   assert.equal(view.practice.id,'bell');
   assert.ok(!('menu' in view) && !('checked' in view.state));
   assert.deepEqual((await submit()).state.gates,[h]);
-  await edit('prediction',{value:'00 and 11'});
+  assert.equal(view.state.prediction,'');
+  assert.equal((await post('prediction',{value:'00 and 11'})).status,400);
   await edit('add',{gate:{...cx, comment:'ignored'}});
   const bell = await submit();
   assert.deepEqual(bell.state.gates,[h,cx]);
-  assert.equal(bell.task.prediction,'00 and 11');
+  assert.deepEqual(bell.task,{});
   assert.deepEqual(bell.state.labels,['00','01','10','11']);
   assert.ok(Math.abs(bell.state.probabilities[3]-.5)<1e-12);
   assert.ok(Math.abs(bell.state.amplitudes[0].re-Math.SQRT1_2)<1e-12);
@@ -79,10 +80,27 @@ test('native submission reads the current single-practice session without any gr
   await edit('delete',{index:1});assert.equal((await submit()).state.sample,null);
   await edit('undo');assert.deepEqual((await submit()).state.gates,[h,cx]);
   await edit('redo');assert.deepEqual((await submit()).state.gates,[h]);
-  await stop();await start();assert.equal(view.state.prediction,'00 and 11');
+  await stop();await start();assert.equal(view.state.prediction,'');
   const previous=view.state.revision;await edit('reset');
   assert.equal((await post('add',{revision:previous,gate:h})).status,409);
   assert.deepEqual((await submit()).state.probabilities,[1,0,0,0]);
+  // An old per-practice save may also contain a prediction for a missing gate prefix.
+  const config = {...view.practice, id:'prefix-test', features:{...view.practice.features,prediction:true},
+    predictionAfter:[h], choices:['a','b']};
+  const configPath = path.join(dir,'prediction.json');
+  await writeFile(configPath,JSON.stringify(config));
+  await writeFile(path.join(dir,'prefix-test-v1.json'),JSON.stringify({
+    practiceId:config.id,configVersion:1,revision:1,gates:[],step:0,history:[],redo:[],sample:null,prediction:'a'}));
+  await stop();await start(configPath);
+  assert.equal(view.state.prediction,'');
+  assert.deepEqual((await submit()).task,{});
+  assert.equal((await post('prediction',{value:'a'})).status,400);
+  await edit('add',{gate:h});await edit('prediction',{value:'a'});
+  assert.deepEqual((await submit()).task,{prediction:'a'});
+  await edit('delete',{index:0});
+  assert.deepEqual((await submit()).task,{});
+  await edit('undo');
+  assert.deepEqual((await submit()).task,{});
   await stop();await start('configs/opposites.json');
   assert.equal(view.practice.id,'opposites');
   for(const gate of [h,cx,{op:'X',target:1}]) await edit('add',{gate});
