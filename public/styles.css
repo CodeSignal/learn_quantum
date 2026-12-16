@@ -202,3 +202,9 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; }
   .diagram path, .diagram rect, .diagram circle { stroke: CanvasText; fill: Canvas; }
   .diagram .control { fill: CanvasText; }
 }
+
+/* Learn overlays its 48px Reset session control at the top right of the preview.
+   Leave a gap around it and group Help immediately before the editing controls. */
+#toolbar { padding-right: 56px; reading-flow: flex-visual; }
+#help { margin-left: auto; }
+#editActions { order: 1; margin-left: 0; }
