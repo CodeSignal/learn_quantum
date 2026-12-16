@@ -4,26 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Quantum circuit simulator</title>
+  <link rel="stylesheet" href="/design-system/colors/colors.css">
+  <link rel="stylesheet" href="/design-system/spacing/spacing.css">
+  <link rel="stylesheet" href="/design-system/typography/typography.css">
+  <link rel="stylesheet" href="/design-system/components/button/button.css">
+  <link rel="stylesheet" href="/design-system/components/modal/modal.css">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <main>
-    <section id="comparison" hidden aria-label="Prepared circuit comparison">
-      <div class="pane-head basis-head">
-        <h1 id="basisHeading">Measurement basis</h1>
-        <div class="basis-choice" role="radiogroup" aria-labelledby="basisHeading">
-          <label><input type="radio" name="basis" value="Z"><span>Z (0/1)</span></label>
-          <label><input type="radio" name="basis" value="X"><span>X (+/−)</span></label>
-        </div>
+    <header class="pane-head" id="toolbar" hidden>
+      <h1 id="heading">Circuit</h1>
+      <div id="palette" role="group" aria-label="Gate palette"></div>
+      <div id="editActions" class="actions" role="group" aria-label="Circuit editing"></div>
+      <div class="basis-choice" role="radiogroup" aria-labelledby="heading" hidden>
+        <label><input type="radio" name="basis" value="Z"><span>Z (0/1)</span></label>
+        <label><input type="radio" name="basis" value="X"><span>X (+/−)</span></label>
       </div>
+      <button id="help" type="button" class="button button-secondary button-xsmall"
+        aria-haspopup="dialog" aria-controls="helpDialog">Help</button>
+    </header>
+    <section id="comparison" hidden aria-label="Prepared circuit comparison">
       <div id="pair"></div>
       <output id="basisAnnouncement" class="sr-only" aria-live="polite"></output>
     </section>
-    <section hidden class="editor" aria-labelledby="circuitHeading">
-      <div class="pane-head"><h1 id="circuitHeading">Circuit</h1><div id="palette" role="group" aria-label="Gate palette"></div>
-        <div id="editActions" class="actions" role="group" aria-label="Circuit editing"></div>
-      </div>
+    <section hidden class="editor" aria-labelledby="heading">
       <div id="board"></div>
       <div id="transport"></div>
     </section>
@@ -33,10 +39,17 @@
     </section>
   </main>
   <div id="notice" role="status"></div>
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <form method="dialog">
+      <h2 id="helpTitle">Simulator help</h2>
+      <button class="button button-secondary button-xsmall" autofocus>Close</button>
+    </form>
+    <div id="helpContent" tabindex="0" role="region" aria-label="Using the simulator" class="body-small"></div>
+  </dialog>
   <dialog id="dialog" aria-labelledby="dialogTitle">
     <h2 id="dialogTitle">Reset exercise?</h2>
-    <p>Clears the circuit, prediction, samples, and edit history.</p>
-    <form method="dialog"><button autofocus>Cancel</button><button type="button" data-action="confirmReset" class="primary">Reset</button></form>
+    <p>Restores the starting circuit and discards your changes.</p>
+    <form method="dialog"><button class="button button-tertiary button-xsmall" autofocus>Cancel</button><button type="button" data-action="confirmReset" class="button button-primary button-xsmall">Reset</button></form>
   </dialog>
 </body>
 </html>

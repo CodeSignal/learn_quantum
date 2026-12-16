@@ -16,7 +16,9 @@ test('task workspace selects the config for preview and Submit', async t => {
   t.after(() => rm(temp, {recursive:true, force:true}));
   const bundle = path.join(temp, 'shared runtime');
   await mkdir(bundle);
-  for (const file of ['server.js','quantum.js','package.json']) {
+  const runtimeFiles = (await readFile(path.join(root,'base-task/runtime-files.txt'),'utf8')).split(/\s+/).filter(Boolean);
+  for (const file of runtimeFiles) {
+    await mkdir(path.dirname(path.join(bundle,file)),{recursive:true});
     await copyFile(path.join(root,file), path.join(bundle,file));
   }
   const fallback = JSON.parse(await readFile(path.join(root,'config.json')));

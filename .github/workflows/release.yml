@@ -1,0 +1,57 @@
+name: Release
+
+# Every push to main publishes the runtime that learner sessions download:
+#   https://github.com/CodeSignal/learn_quantum/releases/download/release-<commit>/release.tar.gz
+# The Engine base task pins one of these releases by commit and SHA-256 (see base-task/render.py),
+# so a new release changes nothing for learners until the base task is updated and exported.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test
+        run: npm test
+
+      - name: Pack runtime
+        id: pack
+        run: |
+          sh base-task/pack.sh release.tar.gz
+          echo "sha256=$(sha256sum release.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: release-${{ github.sha }}
+          name: Release ${{ github.sha }}
+          body: |
+            Quantum simulator runtime for learner sessions.
+            SHA-256 ${{ steps.pack.outputs.sha256 }}.
+
+            Render the Engine base task with:
+            `python3 base-task/render.py ${{ github.sha }} release.tar.gz ${{ steps.pack.outputs.sha256 }} base-task.md`
+          files: release.tar.gz
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

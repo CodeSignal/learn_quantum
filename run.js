@@ -9,6 +9,13 @@ async function writeEvidence() {
   if (!single && !pair) {
     throw Error('Unexpected simulator evidence format.');
   }
+  // Reserved for the inherited base preview. Do not send a demonstration as learner work.
+  if (evidence.state.practiceId === 'quantum-base-preview-only') {
+    process.stdout.write(JSON.stringify({practiceId:evidence.state.practiceId, previewOnly:true,
+      gradingEligible:false, reason:'An authored practice configuration is required for grading.'}) + '\n');
+    process.exitCode = 1;
+    return;
+  }
   process.stdout.write(JSON.stringify(evidence) + '\n');
 }
 

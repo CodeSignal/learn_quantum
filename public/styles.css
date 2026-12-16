@@ -1,47 +1,53 @@
+@font-face {
+  font-family: 'Work Sans';
+  src: url('/design-system/fonts/WorkSans-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root {
-  /* Surface, line, text and measurement colors from the Geometry lab. */
-  --panel: #fff;
-  --base: #fafafa;
-  --subtle: #f4f4f4;
-  --border: #e2e2e2;
-  --strong: #cfcfcf;
-  --ink: #1a1a1a;
-  --secondary: #555;
-  --measure: #2563eb;
-  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  color-scheme: light dark;
+  --panel: var(--Colors-Surface-Container-Base);
+  --base: var(--Colors-Surface-App-Base);
+  --subtle: var(--Colors-Surface-App-Low);
+  --border: var(--Colors-Stroke-Default);
+  --strong: var(--Colors-Stroke-Strong);
+  --ink: var(--Colors-Text-Body-Strong);
+  --secondary: var(--Colors-Text-Body-Medium);
+  --measure: var(--Colors-Border-Focus-Visible);
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: var(--Fonts-Body-Default-xs)/1.45 var(--body-family), system-ui, sans-serif;
   color: var(--ink);
   background: var(--panel);
-  -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
-h1, h2 { margin: 0; font-size: 14px; font-weight: 650; }
+h1, h2 { margin: 0; font-size: var(--Fonts-Body-Default-md); font-weight: 600; }
 button, select { font: inherit; color: inherit; }
-button, select {
-  min-height: 32px;
-  padding: 4px 10px;
+select, :where(button:not(.button)) {
   background: var(--panel);
   border: 1px solid var(--strong);
-  border-radius: 4px;
+  border-radius: var(--UI-Radius-radius-xxs);
+  cursor: pointer;
 }
-button { cursor: pointer; font-size: 13px; font-weight: 500; }
-button:hover:enabled { background: var(--subtle); border-color: #aaa; }
-button:disabled { color: #888; cursor: default; }
-button:focus-visible, select:focus-visible { outline: 2px solid var(--measure); outline-offset: 2px; }
+button:focus-visible, select:focus-visible, #helpContent:focus-visible {
+  outline: 2px solid var(--measure);
+  outline-offset: 2px;
+}
+.button.button-text { min-height: var(--UI-Input-xs); align-items: center; border-radius: var(--UI-Radius-radius-xxs); padding-inline: var(--UI-Spacing-spacing-s); color: var(--secondary); }
+.button.button-text:hover { background: var(--subtle); color: var(--ink); }
+.button:disabled { opacity: .5; }
 .actions, .pane-head, #palette, #resultControls, #transport, .stepper {
   display: flex; align-items: center; flex-wrap: wrap;
 }
 .actions { margin-left: auto; gap: 2px; padding-left: 8px; border-left: 1px solid var(--border); }
-.actions button, .stepper button { background: transparent; border-color: transparent; }
-.primary, .primary:hover:enabled { background: var(--ink); color: white; border-color: var(--ink); padding-inline: 16px; }
 .pane-head {
-  min-height: 54px; padding: 8px 20px; gap: 18px;
+  min-height: 54px; padding: 8px 20px; gap: var(--UI-Spacing-spacing-mxs);
   border-bottom: 1px solid var(--border);
 }
-#palette, #resultControls { gap: 4px; }
-.tool { min-width: 36px; font: 600 14px var(--mono); }
-.tool[aria-pressed=true], .tool[aria-pressed=true]:hover { background: var(--ink); border-color: var(--ink); color: white; }
+#palette, #resultControls { gap: var(--UI-Spacing-spacing-xxs); }
+.tool { min-width: 36px; padding-inline: 8px; font: 600 14px var(--mono); }
+.tool[aria-pressed=true], .tool[aria-pressed=true]:hover { background: var(--ink); border-color: var(--ink); color: var(--panel); }
 #board { background: var(--base); }
 .board-scroll { padding-block: clamp(12px, 6vh, 60px); overflow-x: auto; }
 .tracks { position: relative; height: 158px; }
@@ -49,12 +55,12 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--measure); 
   position: absolute; inset-inline: 0 20px; height: 40px; border: 0; border-radius: 0;
   background: transparent; display: flex; align-items: center; gap: 10px; padding: 0 0 0 20px;
 }
-.wire:hover:enabled, .wire.controlling { background: #ececec; }
+.wire:hover:enabled, .wire.controlling { background: var(--subtle); }
 .wire:focus-visible { outline-offset: -2px; }
 .wire strong, .ket { font: 14px var(--mono); }
 .wire strong { font-weight: 650; }
 .ket { color: var(--secondary); }
-.wire i { flex: 1; height: 1.5px; background: #707070; }
+.wire i { flex: 1; height: 1.5px; background: var(--secondary); }
 .w0 { top: 33px; }
 .w1 { top: 99px; }
 .column, .placed { left: calc(104px + var(--i) * 52px); width: 34px; position: absolute; }
@@ -65,26 +71,28 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--measure); 
 }
 .placed { top: 36px; height: 34px; padding: 0; border: 1.5px solid var(--ink); font: 600 15px var(--mono); border-radius: 3px; }
 .placed.lower { top: 102px; }
-.placed.future { opacity: .45; }
-.placed.picked { outline: 2px solid var(--measure); outline-offset: 2px; }
+.placed.future:not(:focus-visible) { color: var(--secondary); border-style: dashed; }
+.placed.future.cx:not(:focus-visible) { opacity: .65; }
+.placed.picked { box-shadow: 0 0 0 2px var(--measure); }
+.placed.picked:focus-visible { outline-offset: 4px; }
 .placed.cx { top: 39px; height: 94px; border: 0; background: transparent; }
 .cx::before { content: ''; position: absolute; left: 16px; top: 14px; bottom: 14px; width: 2px; background: var(--ink); }
 .cx i { position: absolute; left: 50%; transform: translateX(-50%); }
 .cx .dot { top: 8px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
-.cx .cross { bottom: 0; width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: white; font: 24px/1 var(--mono); }
+.cx .cross { bottom: 0; width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--panel); font: 24px/1 var(--mono); }
 .cx.lower .dot { top: auto; bottom: 8px; }
 .cx.lower .cross { bottom: auto; top: 0; }
-#transport { gap: 12px; padding: 5px 16px; min-height: 40px; border-top: 1px solid var(--border); font-size: 12px; }
+#transport { gap: 12px; padding: 5px 16px; min-height: 40px; border-top: 1px solid var(--border); font-size: 13px; }
 #transport:has(> .armed:only-child:empty) { display: none; }
 .stepper { gap: 4px; font-variant-numeric: tabular-nums; }
-.stepper button { min-width: 32px; font-size: 18px; }
+.stepper .button.button-text { min-width: 32px; font-size: 20px; }
 #transport label { display: inline-flex; align-items: center; gap: 6px; }
 #prediction { min-height: 28px; padding: 2px 5px; }
 .armed { color: var(--secondary); }
 .results { border-top: 1px solid var(--strong); }
 #resultControls { flex: 1; }
 .metric { padding-inline: 8px; border-color: transparent; color: var(--secondary); }
-.metric[aria-pressed=true] { color: var(--ink); background: #ececec; }
+.button.metric[aria-pressed=true] { color: var(--ink); background: var(--subtle); box-shadow: inset 0 -2px var(--measure); }
 .sample { margin-left: auto; }
 #inspector { padding: 12px 20px 16px; }
 table { width: 100%; border-collapse: collapse; }
@@ -96,15 +104,31 @@ td, tbody th { height: 33px; }
 .number { text-align: right; width: 85px; }
 .track { position: relative; height: 10px; background: var(--subtle); border-radius: 2px; }
 .track i { position: absolute; top: 0; bottom: 0; background: var(--measure); border-radius: 2px; }
-.signed::after { position: absolute; content: ''; left: 50%; inset-block: -2px; width: 1px; background: #777; }
-#notice:not(:empty) { position: fixed; bottom: 12px; left: 12px; max-width: calc(100% - 24px); padding: 8px 12px; color: white; background: var(--ink); border-radius: 4px; }
-dialog { width: min(340px, 90vw); padding: 20px; border: 1px solid var(--strong); border-radius: 5px; }
-dialog::backdrop { background: #0005; }
+.signed::after { position: absolute; content: ''; left: 50%; inset-block: -2px; width: 1px; background: var(--secondary); }
+#notice:not(:empty) { position: fixed; bottom: 12px; left: 12px; max-width: calc(100% - 24px); padding: 8px 12px; color: var(--panel); background: var(--ink); border-radius: 4px; }
+dialog {
+  width: min(400px, 92vw);
+  max-height: 90dvh;
+  background: var(--Colors-Modal-Background);
+  color: var(--ink);
+  padding: var(--UI-Spacing-spacing-ml);
+  border: 1px solid var(--border);
+  border-radius: var(--UI-Radius-radius-s);
+  box-shadow: 0 12px 48px var(--Colors-Modal-Shadow-Float);
+}
+dialog::backdrop { background: var(--Colors-Modal-Overlay); }
+#helpDialog[open] { width: min(460px, 92vw); display: flex; flex-direction: column; gap: 16px; }
+#helpDialog form { align-items: center; justify-content: space-between; }
+#helpContent { overflow-y: auto; padding-right: 4px; }
+#helpContent h3 { font-size: inherit; font-weight: 600; margin: 16px 0 4px; }
+#helpContent h3:first-child { margin-top: 0; }
+#helpContent p { margin: 0; line-height: 1.5; }
+#helpContent p + p { margin-top: 8px; }
 dialog p { color: var(--secondary); }
 dialog form { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 650px) {
   .actions { gap: 0; padding-left: 4px; }
-  .actions button { padding-inline: 6px; }
+  .actions .button { padding-inline: 6px; }
   .pane-head { padding: 8px 12px; gap: 10px; }
   .board-scroll { padding-block: 16px; }
   #inspector { padding: 8px 12px 12px; }
@@ -115,12 +139,12 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; }
   #resultControls { width: 100%; }
 }
 
-.basis-head { gap: 16px; }
+.basis-choice:not([hidden]) + #help { margin-left: auto; }
 .basis-choice { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--strong); border-radius: 5px; }
 .basis-choice label { position: relative; cursor: pointer; }
 .basis-choice input, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .basis-choice span { display: block; padding: 5px 11px; border-radius: 3px; font-size: 13px; }
-.basis-choice input:checked + span { background: var(--ink); color: white; }
+.basis-choice input:checked + span { background: var(--ink); color: var(--panel); }
 .basis-choice input:focus-visible + span { outline: 2px solid var(--measure); outline-offset: 2px; }
 #pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
 .prepared { min-width: 0; padding-bottom: 18px; }
@@ -128,7 +152,7 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; }
 .prepared h2 { padding: 13px 20px 0; background: var(--base); font-size: 17px; }
 .diagram { padding: 6px 16px 10px; background: var(--base); border-bottom: 1px solid var(--border); overflow-x: auto; }
 .diagram svg { display: block; width: 100%; height: clamp(100px,18vh,160px); min-width: var(--diagram-min, 0); }
-.diagram path, .diagram rect, .diagram circle { stroke: var(--ink); stroke-width: 1.4; fill: white; }
+.diagram path, .diagram rect, .diagram circle { stroke: var(--ink); stroke-width: 1.4; fill: var(--panel); }
 .diagram .control { fill: var(--ink); }
 .diagram text { fill: var(--ink); font: 11px var(--mono); }
 .diagram .ket { fill: var(--secondary); }
@@ -150,4 +174,31 @@ dialog form { display: flex; justify-content: flex-end; gap: 8px; }
   .summary { padding: 12px 10px; }
   .outcomes { width: calc(100% - 20px); margin-inline: 10px; }
   .summary-row dd { font-size: 15px; }
+}
+
+@media (max-width: 520px) {
+  #toolbar { gap: 8px; }
+  .actions { order: 1; margin: 0; border: 0; padding: 0; width: 100%; }
+  #help { margin-left: auto; }
+  #resultControls { gap: 2px; }
+  .button.metric { padding-inline: 5px; }
+  #transport label, #prediction { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 390px) {
+  #pair { grid-template-columns: minmax(0,1fr); }
+  .prepared + .prepared { border-left: 0; border-top: 1px solid var(--strong); }
+  .basis-choice { order: 1; }
+  #heading:has(~ .basis-choice:not([hidden])) { flex: 1 1 calc(100% - 80px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button { transition: none; }
+}
+@media (forced-colors: active) {
+  .button[aria-pressed=true], .basis-choice input:checked + span, .placed.picked {
+    border: 2px solid Highlight;
+    text-decoration: underline;
+  }
+  .wire i, .cx::before, .cx .dot, .track i { forced-color-adjust: none; background: CanvasText; }
+  .diagram path, .diagram rect, .diagram circle { stroke: CanvasText; fill: Canvas; }
+  .diagram .control { fill: CanvasText; }
 }
