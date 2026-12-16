@@ -1,8 +1,16 @@
+import {helpContent} from './help.js';
+
 const $ = id => document.getElementById(id);
 const gateNames = {H:'Hadamard',X:'Pauli X',Z:'Pauli Z',CX:'Controlled X'};
 const basis = ['00','01','10','11'];
 const esc = v => String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const button=(action, label, cls='', disabled=false, extra='')=>`<button type="button" data-action="${action}" class="${cls}" ${disabled?'disabled':''} ${extra}>${label}</button>`;
+function button(action, label, cls='', disabled=false, extra='') {
+  if (!['wire','selectGate'].includes(action)) {
+    const style = action==='sample' ? 'primary' : action==='choose' ? 'tertiary' : 'text';
+    cls = `button button-xsmall button-${style} ${cls}`;
+  }
+  return `<button type="button" data-action="${action}" class="${cls}" ${disabled?'disabled':''} ${extra}>${label}</button>`;
+}
 const fmt = n => Number(n.toFixed(3)).toString();
 let model, selected=null, control=null, gateIndex=null, tab='probability', busy=false, noteTimer;
 function notice(msg) { clearTimeout(noteTimer); $('notice').textContent=msg; noteTimer=setTimeout(()=>$('notice').textContent='',4500); }
@@ -34,7 +42,7 @@ function circuit(s) {
     const top=g.op==='CX'?g.control:g.target;
     const cls='placed '+(g.op==='CX'?'cx ':'')+(top===0?'upper ':'lower ')+(i>=step?'future ':'')+(i===gateIndex?'picked':'');
     const desc=g.op==='CX'?`CX from q${g.control} to q${g.target}`:`${g.op} on q${g.target}`;
-    return button('selectGate',g.op==='CX'?'<i class="dot"></i><i class="cross">+</i>':esc(g.op),cls,false,`style="--i:${i}" data-index="${i}" aria-label="Select gate ${i+1}, ${desc}" title="${desc}"`);
+    return button('selectGate',g.op==='CX'?'<i class="dot"></i><i class="cross">+</i>':esc(g.op),cls,false,`style="--i:${i}" data-index="${i}" aria-pressed="${i===gateIndex}" aria-label="Select gate ${i+1}, ${desc}" title="${desc}"`);
   }
   const wires=[0,1].map(q=>button('wire',`<strong>q${q}</strong><span class="ket">|0⟩</span><i></i>`, 'wire w'+q+(control===q?' controlling':''),false,`data-wire="${q}" aria-label="Place on qubit ${q}"`)).join('');
   const ticks=gates.map((g,i)=>`<span aria-hidden="true" class="column" style="--i:${i}">${i+1}</span>`).join('');
@@ -114,6 +122,10 @@ function renderComparison() {
 }
 function render() {
   const {practice:p,state:s,result}=model;
+  $('toolbar').hidden=false;
+  $('heading').textContent=p.comparison ? 'Measurement basis' : 'Circuit';
+  $('palette').hidden=$('editActions').hidden=!!p.comparison;
+  document.querySelector('.basis-choice').hidden=!p.comparison;
   $('comparison').hidden=!p.comparison;
   document.querySelector('.editor').hidden=!!p.comparison;
   if (p.comparison) {
@@ -131,7 +143,13 @@ function render() {
   if(result) $('inspector').innerHTML=inspect(p,s,result);
   document.querySelector('.board-scroll').scrollLeft=scroll;
   if(focusId) $(focusId)?.focus({preventScroll:true});
-  else if(data?.action) [...document.querySelectorAll('[data-action]')].find(el=>Object.keys(data).every(k=>el.dataset[k]===data[k]))?.focus({preventScroll:true});
+  else if(data?.action) {
+    const controls = [...document.querySelectorAll('[data-action]:enabled')];
+    const same = controls.find(el=>Object.keys(data).every(k=>el.dataset[k]===data[k]));
+    const opposite = {prev:'next',next:'prev',undo:'redo',redo:'undo'}[data.action];
+    const fallback = controls.find(el=>el.dataset.action===opposite) || document.querySelector('.tool');
+    (same || fallback)?.focus({preventScroll:true});
+  }
 }
 async function dispatch(b) {
   const {action,gate,wire,index}=b.dataset, s=model.state;
@@ -155,7 +173,11 @@ async function dispatch(b) {
       tab=b.dataset.tab;render();break;
     case 'sample': await commit('sample');tab='shots';render();break;
     case 'reset': $('dialog').showModal();break;
-    case 'confirmReset': await commit('reset');$('dialog').close();break;
+    case 'confirmReset':
+      await commit('reset');
+      $('dialog').close();
+      document.querySelector('[data-action=reset]').focus();
+      break;
     default: await commit(action);
   }
 }
@@ -167,6 +189,12 @@ async function guarded(fn) {
     notice(e.message);
   } finally {busy=false;}
 }
+$('help').addEventListener('click',()=>{
+  $('helpContent').innerHTML=helpContent(model.practice);
+  $('helpContent').scrollTop=0;
+  $('helpDialog').showModal();
+});
+$('helpDialog').addEventListener('close',()=>$('help').focus());
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b)guarded(()=>dispatch(b));});
 document.querySelector('.basis-choice').addEventListener('change',async e=>{
   if (busy) { renderComparison(); return; }
@@ -175,7 +203,7 @@ document.querySelector('.basis-choice').addEventListener('change',async e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='prediction')guarded(()=>commit('prediction',{value:e.target.value}));});
 document.addEventListener('keydown',e=>{
-  if ($('dialog').open || ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+  if ($('helpDialog').open || $('dialog').open || !model || ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
   if(e.key==='Escape'){selected=null;control=null;gateIndex=null;render();}
   if(e.key==='Delete' && gateIndex!==null)guarded(()=>commit('delete',{index:gateIndex}));
 });

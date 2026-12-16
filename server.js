@@ -156,10 +156,15 @@ function evidence(p,s) {
     ...simulate(gates), sample:s.sample};
   return {schemaVersion:2, state, task:predictionAvailable(p,s) && s.prediction ? {prediction:s.prediction} : {}};
 }
-const types={'.html':'text/html','.css':'text/css','.js':'text/javascript'};
+const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.ttf':'font/ttf'};
+const assets = JSON.parse(fs.readFileSync(path.join(root,'assets.json'),'utf8'));
+const routes = new Map(assets.map(file => {
+  const url = file === 'public/index.html' ? '/' : '/' + file.replace(/^public\//,'');
+  return [url,file];
+}));
 const server=http.createServer(async(req,res)=>{
   function send(status,body,type='application/json') {
-    res.writeHead(status,{'content-type':type+'; charset=utf-8','cache-control':'no-store'});
+    res.writeHead(status,{'content-type':type.startsWith('font/') ? type : type+'; charset=utf-8','cache-control':'no-store'});
     res.end(type==='application/json'?JSON.stringify(body):body);
   }
   try {
@@ -174,9 +179,9 @@ const server=http.createServer(async(req,res)=>{
         const value=url.pathname==='/api/run'?both:both[url.pathname.slice(5)];
         return url.searchParams.get('format')==='text'?send(200,JSON.stringify(value,null,2),'text/plain'):send(200,value);
       }
-      const file={'/':'index.html','/app.js':'app.js','/styles.css':'styles.css'}[url.pathname];
-      if (!file || typeof file !== 'string') return send(404,{error:'Unknown resource.'});
-      return send(200,fs.readFileSync(path.join(root,'public',file),'utf8'),types[path.extname(file)]);
+      const file=routes.get(url.pathname);
+      if (!file) return send(404,{error:'Unknown resource.'});
+      return send(200,fs.readFileSync(path.join(root,file)),types[path.extname(file)]);
     }
     if (req.method !== 'POST' || url.pathname !== '/api/action') return send(404,{error:'Unknown resource.'});
     if (!req.headers['content-type']?.startsWith('application/json') || (req.headers.origin && new URL(req.headers.origin).host!==req.headers.host)) return send(403,{error:'Use the local workspace.'});

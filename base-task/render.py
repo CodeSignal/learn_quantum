@@ -1,6 +1,5 @@
-"""Render Engine Base Task Markdown for a verified private Quantum release."""
+"""Render Engine Base Task Markdown for a verified Quantum release."""
 import argparse
-import base64
 import hashlib
 import io
 import json
@@ -8,7 +7,6 @@ from pathlib import Path
 import re
 import subprocess
 import tarfile
-import textwrap
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('commit', help='Full Git commit of the release')
@@ -28,13 +26,12 @@ def committed(path):
     return subprocess.check_output(['git', 'show', f'{args.commit}:{path}'], cwd=root)
 
 
-# Only files necessary to serve the simulator may cross into learner workspaces.
-runtime = {'package.json', 'quantum.js', 'server.js', 'public/app.js',
-           'public/styles.css', 'public/index.html'}
+# Only files necessary to serve the simulator may be downloaded into learner sessions.
+runtime = set(committed('base-task/runtime-files.txt').decode().split())
 with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as bundle:
     seen = set()
     for member in bundle:
-        if member.isdir() and member.name == 'public':
+        if member.isdir():
             continue
         if member.name not in runtime or member.name in seen or not member.isfile():
             parser.error('Unexpected archive entry: ' + member.name)
@@ -45,12 +42,16 @@ with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as bundle:
         parser.error('Incomplete runtime archive')
 
 launcher = committed('base-task/setup.sh').decode().replace('@SHA256@', args.sha256).replace('@COMMIT@', args.commit)
-payload = '\n'.join(textwrap.wrap(base64.b64encode(archive).decode(), 76))
 files = {'.codesignal/setup_steps.sh': ('bash', '#!/bin/sh\nset -e'),
          '.codesignal/setup.sh': ('bash', launcher),
-         '.codesignal/quantum-runtime.tar.gz.b64': ('text', payload)}
+         '.codesignal/quantum.config.json': ('json', committed('base-task/preview.config.json').decode())}
 for name in ['main.sh', '.codesignal/run_solution.sh', 'setup.sh', 'run.js']:
     files[name] = ('javascript' if name.endswith('.js') else 'bash', committed(name).decode())
+
+# Learn empties workspace files over 102,400 bytes when it saves a session; keep a wide margin.
+for name, (_, source) in files.items():
+    if len(source.encode()) > 90_000:
+        parser.error(f'{name} is too large for a learner workspace')
 
 options = {'persistentPreview':'expanded', 'persistentPreviewHeader':'hidden',
            'learnLeftPanel':'default', 'answerPanel':'collapsed', 'filesOpenByDefault':[],

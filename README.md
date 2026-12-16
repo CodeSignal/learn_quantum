@@ -21,11 +21,11 @@ The local base-task layout is:
       .codesignal/
         run_solution.sh                     inherited Submit script
         quantum.config.json                 authored per practice
-        quantum-runtime/                    extracted reusable app, server.js at its root
+        setup.sh                            inherited launcher: downloads the pinned runtime release
 
 Author one JSON file at `.codesignal/quantum.config.json` using the same format as `config.json` or `configs/opposites.json`. Include the practice ID and version, two qubits, starter gates, gate palette, feature switches and any prediction choices. Put the task, examples, solution and acceptance criteria in Cosmo.
 
-The base task provides the scripts and prepares the runtime directory before invoking `./setup.sh`. For local testing, the runtime directory can be a copy of the app or a symlink to this checkout. This handoff requires no download. Setup resolves the authored path relative to its own workspace and exports its absolute path as `QUANTUM_CONFIG` before starting the existing server. An explicit `QUANTUM_CONFIG` overrides the conventional location; relative overrides also resolve against the workspace. Missing, unreadable or invalid authored configs stop startup. The bundle's default config is only for direct local development with `npm start`.
+The base task provides the scripts and prepares the runtime directory before invoking `./setup.sh`. For local testing, the runtime directory can be a copy of the app or a symlink to this checkout. Setup resolves the authored path relative to its own workspace and exports its absolute path as `QUANTUM_CONFIG` before starting the existing server. An explicit `QUANTUM_CONFIG` overrides the conventional location; relative overrides also resolve against the workspace. Missing, unreadable or invalid authored configs stop startup. The bundle's default config is only for direct local development with `npm start`.
 
 Learn-style setup stores learner progress under `.quantum-session` in the practice workspace by default. The runtime remains reusable across workspaces. Submit reads the active server's state; the originating ID appears at `state.practiceId` and the authored version at `state.configVersion`.
 
@@ -45,6 +45,8 @@ Comparison evidence uses schema version 3. Each circuit reports its authored gat
 
 ## Engine runtime packaging
 
-From a clean Git commit, archive only `package.json quantum.js server.js public` into `release.tar.gz`. Attach the archive to its private commit-specific GitHub release. Run `python3 base-task/render.py COMMIT release.tar.gz SHA256 wrapper.md` using the full commit and GitHub asset digest. The renderer checks each runtime file against Git and emits canonical Base Task Markdown. The read-only base64 file is readable by content authors and learners with workspace access. It contains the runtime code only.
+Every push to `main` runs `.github/workflows/release.yml`: it runs the tests, packs the files listed in `base-task/runtime-files.txt` with `base-task/pack.sh`, and publishes them as `release.tar.gz` on the release `release-<commit>`. The release notes give the asset's SHA-256. Download that asset and run `python3 base-task/render.py COMMIT release.tar.gz SHA256 wrapper.md` with the full commit. The renderer checks each runtime file against Git and emits canonical Base Task Markdown that pins the release by commit and SHA-256. A new release changes nothing for learners until the base task is updated and exported.
 
-At preview startup, the inherited .codesignal/setup.sh verifies the archive digest, extracts it into a temporary directory, and points the ordinary setup script at it. The practice supplies its author-owned config separately. Local and Learn launches use the same configuration loader, session state, and Submit scripts.
+At preview startup, the inherited .codesignal/setup.sh downloads the pinned release, verifies its digest, extracts it into a temporary directory outside the workspace, and points the ordinary setup script at it. Network failures are retried; a digest mismatch stops startup. The practice supplies its author-owned config separately. Local and Learn launches use the same configuration loader, session state, and Submit scripts. Set `QUANTUM_RUNTIME_URL` to test the launcher against a locally served release.
+
+Keep every workspace file well under 100 KB: when Learn saves a session (before deleting it, for example when the learner opens another practice), it empties files over 102,400 bytes, and the next session for that practice is seeded from that save. A runtime stored in the workspace would come back empty and the preview would never load. The renderer refuses any rendered file over 90 KB, and `tests/release.test.js` replays a recreated session.
