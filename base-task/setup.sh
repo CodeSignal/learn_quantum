@@ -5,7 +5,7 @@ runtime=$(mktemp -d)
 child=
 cleanup() {
   if [ -n "$child" ]; then kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; fi
-  rm -rf "$runtime"
+  rm -rf "$runtime" "$runtime.tar.gz"
 }
 trap cleanup EXIT
 trap 'exit 143' TERM
@@ -16,35 +16,35 @@ trap 'exit 130' INT
 # would not survive a recreated session.
 # Immutable GitHub revision: @COMMIT@
 url="${QUANTUM_RUNTIME_URL:-https://github.com/CodeSignal/learn_quantum/releases/download/release-@COMMIT@/release.tar.gz}"
-node - "$url" "$runtime" '@SHA256@' <<'NODE'
-const crypto = require('node:crypto');
-const {execFileSync} = require('node:child_process');
-const [url, destination, expected] = process.argv.slice(2);
-const attempts = 5;
+expected='@SHA256@'
+archive="$runtime.tar.gz"
 
-async function download() {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const response = await fetch(url, {signal: AbortSignal.timeout(20000)});
-      if (!response.ok) throw Error('HTTP ' + response.status);
-      return Buffer.from(await response.arrayBuffer());
-    } catch (error) {
-      if (attempt === attempts) throw Error(`Quantum runtime download failed: ${error.message}`);
-      console.error(`Quantum runtime download attempt ${attempt} failed: ${error.message}`);
-      await new Promise(resolve => setTimeout(resolve, attempt * 2000));
-    }
-  }
+# Download with wget, as the production geometry lab does: unlike Node's fetch it uses the
+# environment's proxy settings. curl is the fallback where wget is missing.
+fetch_release() {
+  if command -v wget >/dev/null 2>&1; then
+    wget -q -T 20 -O "$archive" "$url"
+  else
+    curl -fsSL --max-time 60 -o "$archive" "$url"
+  fi
 }
-
-download().then(archive => {
-  const digest = crypto.createHash('sha256').update(archive).digest('hex');
-  if (digest !== expected) throw Error('Quantum runtime checksum mismatch.');
-  execFileSync('tar', ['-xzf', '-', '-C', destination], {input: archive});
-}).catch(error => {
-  console.error(error.message);
-  process.exit(1);
-});
-NODE
+attempt=1
+until fetch_release; do
+  if [ "$attempt" -ge 5 ]; then
+    echo "Quantum runtime download failed: $url" >&2
+    exit 1
+  fi
+  echo "Quantum runtime download attempt $attempt failed" >&2
+  sleep $((attempt * 2))
+  attempt=$((attempt + 1))
+done
+digest=$(node -e "process.stdout.write(require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(process.argv[1])).digest('hex'))" "$archive")
+if [ "$digest" != "$expected" ]; then
+  echo "Quantum runtime checksum mismatch." >&2
+  exit 1
+fi
+tar -xzf "$archive" -C "$runtime"
+rm -f "$archive"
 QUANTUM_RUNTIME_DIR="$runtime" HOST="${HOST:-0.0.0.0}" PORT="${PORT:-3000}" sh "$workspace/setup.sh" &
 child=$!
 wait "$child"
