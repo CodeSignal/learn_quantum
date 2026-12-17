@@ -98,9 +98,12 @@ test('learner sessions download the pinned runtime and survive a recreated sessi
     }
   }
 
+  const launchLog = workspace => readFile(path.join(workspace, '.quantum-session/launch.log'), 'utf8');
+
   // Fresh session.
   const fresh = await makeWorkspace('fresh');
   await assertServes(fresh, base + '/release.tar.gz');
+  assert.match(await launchLog(fresh), /download attempt 1: http[^\n]*\n[\s\S]*downloaded \d+ bytes\n.*checksum ok, runtime extracted; starting server\n[\s\S]*launcher stopped by TERM/);
   for (const file of await workspaceFiles(fresh)) {
     assert.ok((await stat(path.join(fresh, file))).size <= 90000, file + ' would be emptied when Learn saves the session');
   }
@@ -116,12 +119,16 @@ test('learner sessions download the pinned runtime and survive a recreated sessi
   await assertServes(recreated, base + '/release.tar.gz');
 
   // A failed download is retried.
-  await assertServes(await makeWorkspace('flaky'), base + '/flaky');
+  const flaky = await makeWorkspace('flaky');
+  await assertServes(flaky, base + '/flaky');
   assert.equal(flakyRequests, 2);
+  assert.match(await launchLog(flaky), /download attempt 1 failed \(exit \d+\)\n.*download attempt 2\n[\s\S]*checksum ok/);
 
   // A tampered or wrong release never starts the simulator.
-  await assert.rejects(startLauncher(await makeWorkspace('tampered', '0'.repeat(64)), {...env, QUANTUM_RUNTIME_URL: base + '/release.tar.gz'}),
+  const tampered = await makeWorkspace('tampered', '0'.repeat(64));
+  await assert.rejects(startLauncher(tampered, {...env, QUANTUM_RUNTIME_URL: base + '/release.tar.gz'}),
     error => error.code !== 0 && error.stderr.includes('Quantum runtime checksum mismatch.'));
+  assert.match(await launchLog(tampered), /checksum mismatch: got [0-9a-f]{64}/);
 });
 
 test('the release contains exactly the runtime files and every served asset', async t => {
