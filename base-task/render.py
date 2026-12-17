@@ -42,9 +42,11 @@ with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as bundle:
         parser.error('Incomplete runtime archive')
 
 launcher = committed('base-task/setup.sh').decode().replace('@SHA256@', args.sha256).replace('@COMMIT@', args.commit)
+# No default .codesignal/quantum.config.json: every practice task supplies its own. When a task
+# file replaces a longer base-task file at the same path, Learn can keep the longer file's tail,
+# which leaves invalid JSON and a simulator that never starts.
 files = {'.codesignal/setup_steps.sh': ('bash', '#!/bin/sh\nset -e'),
-         '.codesignal/setup.sh': ('bash', launcher),
-         '.codesignal/quantum.config.json': ('json', committed('base-task/preview.config.json').decode())}
+         '.codesignal/setup.sh': ('bash', launcher)}
 for name in ['main.sh', '.codesignal/run_solution.sh', 'setup.sh', 'run.js']:
     files[name] = ('javascript' if name.endswith('.js') else 'bash', committed(name).decode())
 
