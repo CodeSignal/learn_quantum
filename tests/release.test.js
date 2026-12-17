@@ -62,7 +62,7 @@ test('learner sessions download the pinned runtime and survive a recreated sessi
   t.after(() => releases.close());
   const base = 'http://127.0.0.1:' + releases.address().port;
 
-  // The workspace holds only what the Engine base task renders: small launch scripts and the preview config.
+  // The workspace holds what the Engine base task renders (small launch scripts) plus a practice's config.
   async function makeWorkspace(name, expected = sha256) {
     const workspace = path.join(temp, name);
     await mkdir(path.join(workspace, '.codesignal'), {recursive: true});
